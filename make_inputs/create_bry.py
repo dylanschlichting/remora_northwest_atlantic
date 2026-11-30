@@ -1,0 +1,297 @@
+
+# ============================================================
+# GLORYS BOUNDARY FORCING FOR REMORA
+# ============================================================
+
+import glob
+import shutil
+from pathlib import Path
+from datetime import datetime
+
+import dask
+import numpy as np
+import xarray as xr
+
+from roms_tools import Grid as ROMSToolsGrid
+from roms_tools import BoundaryForcing
+
+
+# ============================================================
+# PATHS
+# ============================================================
+
+GRID_FILE = (
+    "/pscratch/sd/d/dylan617/mab_heat_waves/grid/"
+    "parent_hgrid_2km_SRTM15_bathy_gshhg_mask_v2.nc"
+)
+
+GLORYS_DIR = (
+    "/global/cfs/cdirs/m3780/dylan617/remora_mab/"
+    "inputs/GLORYS_2011/daily"
+)
+
+OUTPUT_DIR = Path(
+    "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry"
+)
+
+STAGING_DIR = OUTPUT_DIR / "roms_tools_staging"
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+STAGING_DIR.mkdir(parents=True, exist_ok=True)
+
+
+# ============================================================
+# TIME RANGE
+# ============================================================
+
+START_TIME = datetime(2011, 1, 1)
+END_TIME = datetime(2012, 12, 31)
+
+
+# ============================================================
+# REMORA MODEL CLOCK
+#
+# REMORA default time_ref = 0:
+# seconds since 0001-01-01 00:00:00
+#
+# ROMS-Tools:
+# days since 2000-01-01 00:00:00
+# ============================================================
+
+DAYS_FROM_YEAR_1_TO_2000 = 730119.0
+SECONDS_PER_DAY = 86400.0
+
+
+# ============================================================
+# GLORYS INPUT FILES
+# ============================================================
+
+glorys_files = sorted(
+    glob.glob(str(Path(GLORYS_DIR) / "*.nc"))
+)
+
+if not glorys_files:
+    raise FileNotFoundError(
+        f"No GLORYS NetCDF files found in {GLORYS_DIR}"
+    )
+
+print(f"Found {len(glorys_files)} GLORYS files")
+print(f"First file: {Path(glorys_files[0]).name}")
+print(f"Last file:  {Path(glorys_files[-1]).name}")
+
+
+# ============================================================
+# LOAD EXISTING ROMS GRID
+# ============================================================
+
+print("\nLoading ROMS grid...")
+
+grid = ROMSToolsGrid(filename=GRID_FILE)
+
+print("Grid loaded")
+print(grid.ds.sizes)
+
+
+# ============================================================
+# REMOVE OLD STAGING OUTPUTS
+# ============================================================
+
+for old_file in STAGING_DIR.glob("bry_*.nc"):
+    old_file.unlink()
+
+
+# ============================================================
+# GENERATE BOUNDARY FORCING
+# ============================================================
+
+print("\nGenerating GLORYS boundary forcing...")
+
+with dask.config.set(num_workers=32):
+
+    bf = BoundaryForcing(
+        grid=grid,
+
+        start_time=START_TIME,
+        end_time=END_TIME,
+
+        # All four domain edges have open-water boundary cells.
+        # The grid mask identifies land versus ocean cells.
+        boundaries={
+            "west": True,
+            "south": True,
+            "east": True,
+            "north": True,
+        },
+
+        source={
+            "name": "GLORYS",
+            "path": glorys_files,
+        },
+
+        use_dask=True,
+
+        # Retain ROMS-Tools validation.
+        bypass_validation=False,
+
+        apply_2d_horizontal_fill=True,
+    )
+
+    # Save monthly files in NetCDF3 64-bit-offset format.
+    bf.save(
+        str(STAGING_DIR / "bry.nc"),
+        group=True,
+        format="NETCDF3_64BIT_OFFSET",
+    )
+
+
+# ============================================================
+# CONVERT ROMS-TOOLS OUTPUT TO REMORA CONVENTIONS
+# ============================================================
+
+raw_files = sorted(STAGING_DIR.glob("bry_*.nc"))
+
+if not raw_files:
+    raise RuntimeError(
+        "ROMS-Tools did not produce any monthly boundary files."
+    )
+
+print(f"\nConverting {len(raw_files)} monthly files for REMORA...")
+
+
+required_variables = [
+    f"{variable}_{side}"
+    for side in ["west", "south", "east", "north"]
+    for variable in [
+        "u", "v", "ubar", "vbar",
+        "temp", "salt", "zeta"
+    ]
+]
+
+
+for raw_file in raw_files:
+
+    print(f"\nProcessing {raw_file.name}")
+
+    # Read numeric ROMS-Tools time values without automatic decoding.
+    with xr.open_dataset(
+        raw_file,
+        decode_times=False,
+    ) as ds_in:
+
+        ds = ds_in.load()
+
+    # --------------------------------------------------------
+    # Check expected ROMS boundary variables
+    # --------------------------------------------------------
+
+    missing = [
+        variable
+        for variable in required_variables
+        if variable not in ds.data_vars
+    ]
+
+    if missing:
+        raise ValueError(
+            f"{raw_file.name} is missing boundary variables: {missing}"
+        )
+
+    if "bry_time" not in ds:
+        raise ValueError(
+            f"{raw_file.name} does not contain bry_time."
+        )
+
+    # --------------------------------------------------------
+    # Convert time:
+    #
+    # ROMS-Tools:
+    # days since 2000-01-01
+    #
+    # REMORA:
+    # seconds since 0001-01-01
+    # --------------------------------------------------------
+
+    bry_time_days = ds["bry_time"].values.astype(np.float64)
+
+    ocean_time_seconds = (
+        bry_time_days + DAYS_FROM_YEAR_1_TO_2000
+    ) * SECONDS_PER_DAY
+
+    # Rename both the time coordinate and dimension.
+    ds = ds.rename({"bry_time": "ocean_time"})
+
+    # Remove auxiliary absolute-time coordinate.
+    if "abs_time" in ds.variables:
+        ds = ds.drop_vars("abs_time")
+
+    ds = ds.assign_coords(
+        ocean_time=("ocean_time", ocean_time_seconds)
+    )
+
+    ds["ocean_time"].attrs = {
+        "long_name": "time",
+        "units": "seconds since 0001-01-01 00:00:00",
+        "calendar": "proleptic_gregorian",
+    }
+
+    # --------------------------------------------------------
+    # Validate time axis
+    # --------------------------------------------------------
+
+    if not np.all(np.diff(ocean_time_seconds) > 0):
+        raise ValueError(
+            f"Non-monotonic ocean_time in {raw_file.name}"
+        )
+
+    # --------------------------------------------------------
+    # Write REMORA-compatible NetCDF3 file
+    # --------------------------------------------------------
+
+    output_file = OUTPUT_DIR / raw_file.name
+    temporary_file = output_file.with_suffix(".tmp.nc")
+
+    encoding = {
+        variable: {"_FillValue": None}
+        for variable in ds.data_vars
+    }
+
+    encoding["ocean_time"] = {
+        "dtype": "float64",
+        "_FillValue": None,
+    }
+
+    ds.to_netcdf(
+        temporary_file,
+        format="NETCDF3_64BIT_OFFSET",
+        unlimited_dims=["ocean_time"],
+        encoding=encoding,
+    )
+
+    temporary_file.replace(output_file)
+
+    print(f"Saved: {output_file}")
+
+    print(
+        "Time range:",
+        ocean_time_seconds[0],
+        "to",
+        ocean_time_seconds[-1],
+    )
+
+    ds.close()
+
+
+# ============================================================
+# FINAL SUMMARY
+# ============================================================
+
+final_files = sorted(OUTPUT_DIR.glob("bry_*.nc"))
+
+print("\n" + "=" * 60)
+print("BOUNDARY FORCING GENERATION COMPLETE")
+print("=" * 60)
+
+print(f"Number of monthly files: {len(final_files)}")
+print(f"Output directory: {OUTPUT_DIR}")
+
+for file in final_files:
+    print(file.name)
