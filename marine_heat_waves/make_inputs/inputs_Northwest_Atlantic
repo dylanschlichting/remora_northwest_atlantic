@@ -1,0 +1,186 @@
+# ------------------  INPUTS TO MAIN PROGRAM  -------------------
+remora.prob_name = MAB
+remora.max_step = 1581120
+remora.start_time = 63460972800
+#remora.time_ref = "2012-01-01"
+
+# ==================================================
+# PROBLEM SIZE & GEOMETRY
+# ==================================================
+remora.prob_lo = 0.0  0.0  -6000.0
+remora.prob_hi = 1.0  1.0      0.0
+
+remora.n_cell = 1246 800 45
+
+# ==================================================
+# DOMAIN BOUNDARY CONDITIONS
+# ==================================================
+
+remora.is_periodic = 0 0 0
+remora.boundary_per_variable = 1
+
+#                         WEST              SOUTH             EAST              NORTH
+remora.bc.temp.type   =   orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg
+remora.bc.salt.type   =   orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg
+
+remora.bc.u.type      =   orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg
+remora.bc.v.type      =   orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg
+
+remora.bc.ubar.type   =   flather           flather           flather           flather
+remora.bc.vbar.type   =   flather           flather           flather           flather
+
+remora.bc.zeta.type   =   chapman           chapman           chapman           chapman
+
+remora.bc.tke.type    =   outflow           outflow           outflow           outflow
+
+remora.flat_bathymetry=0
+
+# TIME STEP CONTROL
+remora.fixed_dt = 20.0
+remora.ndtfast = 10
+
+# DIAGNOSTICS & VERBOSITY
+remora.sum_interval = -1
+remora.v = 0
+
+# CHECKPOINT FILES
+remora.check_file = chk
+remora.check_int = -1
+remora.check_int_time = 2592000.0
+
+remora.eos_type = "nonlinear"
+
+# HORIZONTAL MIXING
+remora.horizontal_mixing_type = "constant"
+remora.visc2 = 1.0
+remora.tnu2_temp = 0.2
+remora.tnu2_salt = 0.2
+
+# Turbulence closure parameters
+remora.vertical_mixing_type = gls
+remora.gls_P = 3.0
+remora.gls_M = 1.5
+remora.gls_N = -1.0
+remora.gls_Kmin = 7.6e-6
+remora.gls_Pmin = 1.0e-12
+remora.gls_cmu0 = 0.5477
+remora.gls_c1 = 1.44
+remora.gls_c2 = 1.92
+remora.gls_c3m = -0.4
+remora.gls_c3p = 1.0
+remora.gls_sigk = 1.0
+remora.gls_sigp = 1.3
+remora.rdrag2 = 1.0e-3
+remora.Zob = 0.002
+remora.Zos = 0.002
+
+remora.Akk_bak = 5.0e-6
+remora.Akp_bak = 5.0e-6
+remora.Akv_bak = 1.0e-5
+remora.bottom_stress_type = quadratic
+remora.rdrag2 = 1.0e-3
+
+# PLOTFILES
+remora.plot_file = output/plt
+remora.plot_int = 720
+remora.plot_vars_3d = salt temp x_velocity y_velocity z_velocity vorticity
+remora.plot_vars_2d = h
+remora.plotfile_type = amrex
+
+# SOLVER CHOICE
+remora.tracer_horizontal_advection_scheme = "upstream3"
+
+remora.use_coriolis = true
+remora.coriolis_type = netcdf
+remora.coriolis_f0 = 1.0e-4
+
+remora.theta_s = 5.0
+remora.theta_b = 1.0
+remora.tcline = 100.0
+
+# NETCDF INPUT FILES (NETCDF-3 64-BIT OFFSET)
+remora.ic_bc_type = "netcdf"
+remora.nc_init_file_0 = "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/initial_conditions/ini_20120101.nc" 
+
+remora.use_curvilinear_grid = true
+remora.nc_grid_file_0 = "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/grid/grid_remora.nc"
+remora.nc_bdry_file = \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201201.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201202.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201203.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201204.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201205.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201206.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201207.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201208.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201209.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201210.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201211.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201212.nc
+remora.bdy_time_varname = "bry_time"
+
+# CLIMATOLOGY NUDGING
+remora.nc_clim_his_file = \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201201.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201202.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201203.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201204.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201205.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201206.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201207.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201208.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201209.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201210.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201211.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201212.nc
+
+remora.nc_clim_coeff_file = /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/nudging/nudging_coefficients_MAB.nc
+
+remora.tnudg = 1 
+remora.m3nudg = 1
+remora.do_m3_clim_nudg    = "true" 
+remora.do_m2_clim_nudg    = "false" 
+remora.do_temp_clim_nudg  = "true" 
+remora.do_salt_clim_nudg  = "true" 
+remora.obcfac = 5.0
+
+# Forcing - interpolate from ERA5 grid to ROMS grid internally
+remora.bulk_fluxes = true
+remora.nc_frc_file = \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201201.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201202.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201203.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201204.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201205.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201206.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201207.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201208.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201209.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201210.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201211.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201212.nc
+
+remora.wind_type = netcdf
+remora.tair_type = netcdf
+remora.qair_type = netcdf
+remora.pair_type = netcdf
+remora.rain_type = netcdf
+remora.swrad_type = netcdf
+remora.lwrad_type = netcdf
+
+remora.qair_is_percent = false
+remora.longwave_is_net = true
+
+remora.frc_regrid = auto
+remora.frc_lon_varname = longitude
+remora.frc_lat_varname = latitude
+
+# River forcing
+remora.do_rivers = true
+remora.nc_river_file = /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/rivers/river_2012.nc
+remora.riv_time_varname = river_time
+
+# Performance 
+amr.max_grid_size = 256
+amrex.use_gpu_aware_mpi = 1
+remora.drop_dry_boxes = true
