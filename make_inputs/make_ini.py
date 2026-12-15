@@ -12,11 +12,12 @@ from roms_tools import Grid, InitialConditions
 # ============================================================
 
 path_grid = Path(
-    "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/grid/grid.nc"
+    "/pscratch/sd/d/dylan617/mab_heat_waves/grid/"
+    "parent_hgrid_2km_SRTM15_bathy_gshhg_mask_v2.nc"
 )
 
 glorys_dir = Path(
-    "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/GLORYS_2012/monthly"
+    "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/GLORYS_2011/monthly"
 )
 
 output_dir = Path(
@@ -24,20 +25,6 @@ output_dir = Path(
 )
 
 output_dir.mkdir(parents=True, exist_ok=True)
-
-
-# ============================================================
-# Skip if final output already exists
-# ============================================================
-
-# Check for existing files and skip if they are complete
-for month in range(1, 13):
-    year_month = f"2012{month:02d}"
-    output_nc = output_dir / f"ini_{year_month}01.nc"
-
-    if output_nc.exists() and output_nc.stat().st_size > 0:
-        print(f"Skipping existing file: {output_nc}")
-        continue
 
 
 # ============================================================
@@ -60,8 +47,8 @@ grid = Grid(filename=str(path_grid))
 # Generate initial conditions
 # ============================================================
 
-for month in range(1, 13):
-    year_month = f"2012{month:02d}"
+for month in range(9, 13):
+    year_month = f"2011{month:02d}"
     path_glorys = glorys_dir / f"GLORYS_monthly_{year_month[:4]}_{year_month[4:]}.nc"
     output_nc = output_dir / f"ini_{year_month}01.nc"
     temporary_nc = output_dir / f"ini_{year_month}01_netcdf4.nc"
@@ -75,7 +62,7 @@ for month in range(1, 13):
     if not path_glorys.exists():
         raise FileNotFoundError(path_glorys)
 
-    ini_time = datetime(2012, month, 1, 0, 0, 0)
+    ini_time = datetime(2011, month, 1, 0, 0, 0)
     print(f"Generating {output_nc.name} from {path_glorys.name}...")
 
     ini = InitialConditions(

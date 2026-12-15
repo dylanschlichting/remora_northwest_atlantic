@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build monthly 2012 REMORA surface forcing files from local ERA5 extracts.
+"""Build monthly 2011 REMORA surface forcing files from local ERA5 extracts.
 
 Forcing remains on the native ERA5 rectilinear latitude/longitude grid.
 REMORA (with the lat-lon forcing regridding support from PR #751) performs
 bilinear interpolation onto the level-0 model grid at runtime.
 
 Output:
-    era5_frc_201201.nc ... era5_frc_201212.nc
+    era5_frc_201109.nc ... era5_frc_201112.nc
 
 Variables:
     Uwind, Vwind, Tair, qair, Pair, rain, swrad, lwrad
@@ -41,8 +41,10 @@ GRID_FILE = Path(
     "parent_hgrid_2km_SRTM15_bathy_gshhg_mask_v2.nc"
 )
 OUTPUT_DIR = ERA5_DIR
-YEAR = 2012
-BUFFER_DEGREES = 3.0
+YEAR = 2011
+START_MONTH = 9
+END_MONTH = 12
+BUFFER_DEGREES = 8.0
 
 # REMORA time series: days since 2000-01-01 00:00:00.
 UNIX_TO_MODEL_SECONDS = 62135596800.0
@@ -270,6 +272,24 @@ def forecast_flux(
             name=variable,
             attrs=da.attrs,
         )
+
+        expected_time = np.arange(
+            month_start,
+            month_end,
+            np.timedelta64(1, "h"),
+            dtype="datetime64[ns]",
+        )
+        missing = np.setdiff1d(expected_time, result["time"].values)
+        if missing.size:
+            logging.warning(
+                "%s %s: %d missing hourly radiation records; "
+                "filling boundary/interior gaps from nearest values",
+                year_month,
+                short_name,
+                missing.size,
+            )
+            result = result.reindex(time=expected_time)
+            result = result.bfill(dim="time").ffill(dim="time")
     finally:
         forecasts.close()
 
@@ -624,7 +644,7 @@ def main() -> None:
     logging.info("ERA5 extraction bounds: %s", bounds)
     logging.info("Output directory: %s", OUTPUT_DIR)
 
-    for month in range(1, 13):
+    for month in range(START_MONTH, END_MONTH + 1):
         year_month = f"{YEAR}{month:02d}"
         output_path = OUTPUT_DIR / f"era5_frc_{year_month}.nc"
 

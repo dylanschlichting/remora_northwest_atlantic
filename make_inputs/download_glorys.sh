@@ -1,4 +1,3 @@
-
 #!/bin/bash
 
 set -euo pipefail
@@ -7,7 +6,9 @@ set -euo pipefail
 # Configuration
 # ==================================================
 
-YEAR=2012
+YEAR=${YEAR:-2012}
+START_MONTH=${START_MONTH:-1}
+END_MONTH=${END_MONTH:-12}
 
 OUTDIR="/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/GLORYS_${YEAR}"
 
@@ -18,6 +19,9 @@ mkdir -p "${DAILY_DIR}" "${MONTHLY_DIR}"
 
 DAILY_ID="cmems_mod_glo_phy_my_0.083deg_P1D-m"
 MONTHLY_ID="cmems_mod_glo_phy_my_0.083deg_P1M-m"
+
+PYTHON_BIN=${PYTHON_BIN:-/global/u2/d/dylan617/miconda3/envs/xroms_new/bin/python}
+COPERNICUSMARINE_BIN=${COPERNICUSMARINE_BIN:-/global/u2/d/dylan617/miconda3/envs/xroms_new/bin/copernicusmarine}
 
 VARS=(
     --variable thetao
@@ -42,7 +46,7 @@ BOUNDS=(
 
 echo "Starting daily GLORYS download for ${YEAR}..."
 
-for month in $(seq -w 1 12); do
+for month in $(seq -w "${START_MONTH}" "${END_MONTH}"); do
 
     # Number of days in each month
     days_in_month=$(cal "${month}" "${YEAR}" | awk 'NF {day=$NF} END {print day}')
@@ -54,14 +58,30 @@ for month in $(seq -w 1 12); do
         OUTFILE="${DAILY_DIR}/${FILENAME}"
 
         if [[ -s "${OUTFILE}" ]]; then
-            echo "Skipping existing file: ${FILENAME}"
-            continue
+            if "${PYTHON_BIN}" - "${OUTFILE}" <<'PY'
+import sys
+from netCDF4 import Dataset
+
+try:
+    with Dataset(sys.argv[1], "r") as ds:
+        required = {"thetao", "so", "uo", "vo", "zos"}
+        if not required.issubset(ds.variables):
+            raise SystemExit(1)
+except Exception:
+    raise SystemExit(1)
+PY
+            then
+                echo "Skipping valid existing file: ${FILENAME}"
+                continue
+            fi
+            echo "Existing file is invalid; redownloading: ${FILENAME}"
+            rm -f "${OUTFILE}"
         fi
 
         echo ""
         echo "Downloading ${DATE}..."
 
-        copernicusmarine subset \
+        "${COPERNICUSMARINE_BIN}" subset \
             --dataset-id "${DAILY_ID}" \
             "${VARS[@]}" \
             --start-datetime "${DATE}T00:00:00" \

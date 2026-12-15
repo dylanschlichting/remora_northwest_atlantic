@@ -2,6 +2,7 @@
 # GLORYS BOUNDARY FORCING FOR REMORA
 # ============================================================
 
+import argparse
 import glob
 import shutil
 from pathlib import Path
@@ -11,40 +12,63 @@ import re
 import dask
 import numpy as np
 import xarray as xr
+from netCDF4 import Dataset as NetCDFDataset
 
 from roms_tools import Grid as ROMSToolsGrid
 from roms_tools import BoundaryForcing
 
 
 # ============================================================
-# PATHS
+# ARGUMENTS
 # ============================================================
 
-GRID_FILE = (
-    "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/grid/grid.nc"
+parser = argparse.ArgumentParser(
+    description="Generate GLORYS boundary forcing for REMORA"
 )
-
-GLORYS_DIR = (
-    "/global/cfs/cdirs/m3780/dylan617/remora_mab/"
-    "inputs/GLORYS_2012/daily"
+parser.add_argument("--start", default="2011-09-01")
+parser.add_argument("--end", default="2012-12-31")
+parser.add_argument(
+    "--grid",
+    type=Path,
+    default=Path(
+        "/pscratch/sd/d/dylan617/mab_heat_waves/grid/"
+        "parent_hgrid_2km_SRTM15_bathy_gshhg_mask_v2.nc"
+    ),
 )
-
-OUTPUT_DIR = Path(
-    "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions"
+parser.add_argument(
+    "--glorys-root",
+    type=Path,
+    default=Path("/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs"),
 )
+parser.add_argument(
+    "--out",
+    type=Path,
+    default=Path(
+        "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry"
+    ),
+)
+parser.add_argument(
+    "--convert-only",
+    action="store_true",
+    help="convert existing staging files without rerunning ROMS-Tools",
+)
+args = parser.parse_args()
 
+
+# ============================================================
+# PATHS AND TIME RANGE
+# ============================================================
+
+GRID_FILE = str(args.grid)
+OUTPUT_DIR = args.out
 STAGING_DIR = OUTPUT_DIR / "roms_tools_staging"
-
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 STAGING_DIR.mkdir(parents=True, exist_ok=True)
 
-
-# ============================================================
-# TIME RANGE
-# ============================================================
-
-START_TIME = datetime(2012, 1, 1)
-END_TIME = datetime(2012, 12, 31)
+START_TIME = datetime.strptime(args.start, "%Y-%m-%d")
+END_TIME = datetime.strptime(args.end, "%Y-%m-%d")
+if END_TIME < START_TIME:
+    parser.error("end must not precede start")
 
 
 # ============================================================
@@ -65,82 +89,97 @@ SECONDS_PER_DAY = 86400.0
 # GLORYS INPUT FILES
 # ============================================================
 
-glorys_files = sorted(
-    glob.glob(str(Path(GLORYS_DIR) / "*.nc"))
-)
+glorys_files = []
+for year in range(START_TIME.year, END_TIME.year + 1):
+    glorys_dir = args.glorys_root / f"GLORYS_{year}" / "daily"
+    for pattern in sorted(glob.glob(str(glorys_dir / "*.nc"))):
+        name = Path(pattern).name
+        try:
+            date_text = name.rsplit("_", 1)[-1].removesuffix(".nc")
+            file_date = datetime.strptime(date_text, "%Y-%m-%d")
+        except ValueError:
+            continue
+        if START_TIME <= file_date <= END_TIME:
+            glorys_files.append(pattern)
+
+glorys_files = sorted(glorys_files)
 
 if not glorys_files:
     raise FileNotFoundError(
-        f"No GLORYS NetCDF files found in {GLORYS_DIR}"
+        f"No GLORYS NetCDF files found from {args.start} to {args.end}"
     )
 
 print(f"Found {len(glorys_files)} GLORYS files")
 print(f"First file: {Path(glorys_files[0]).name}")
 print(f"Last file:  {Path(glorys_files[-1]).name}")
 
+invalid_files = []
+for path in glorys_files:
+    try:
+        with NetCDFDataset(path, "r") as ds:
+            required = {"thetao", "so", "uo", "vo", "zos"}
+            if not required.issubset(ds.variables):
+                invalid_files.append((path, "missing required GLORYS variables"))
+    except Exception as exc:
+        invalid_files.append((path, str(exc)))
 
-# ============================================================
-# LOAD EXISTING ROMS GRID
-# ============================================================
-
-print("\nLoading ROMS grid...")
-
-grid = ROMSToolsGrid(filename=GRID_FILE)
-
-print("Grid loaded")
-print(grid.ds.sizes)
-
-
-# ============================================================
-# REMOVE OLD STAGING OUTPUTS
-# ============================================================
-
-for old_file in STAGING_DIR.glob("bry_*.nc"):
-    old_file.unlink()
-
-
-# ============================================================
-# GENERATE BOUNDARY FORCING
-# ============================================================
-
-print("\nGenerating GLORYS boundary forcing...")
-
-with dask.config.set(num_workers=32):
-
-    bf = BoundaryForcing(
-        grid=grid,
-
-        start_time=START_TIME,
-        end_time=END_TIME,
-
-        # All four domain edges have open-water boundary cells.
-        # The grid mask identifies land versus ocean cells.
-        boundaries={
-            "west": True,
-            "south": True,
-            "east": True,
-            "north": True,
-        },
-
-        source={
-            "name": "GLORYS",
-            "path": glorys_files,
-        },
-
-        use_dask=True,
-
-        # Retain ROMS-Tools validation.
-        bypass_validation=False,
-
-        apply_2d_horizontal_fill=True,
+if invalid_files:
+    details = "\n".join(
+        f"  {Path(path).name}: {reason}"
+        for path, reason in invalid_files
+    )
+    raise RuntimeError(
+        "Invalid or unreadable GLORYS files:\n" + details
     )
 
-    # Save monthly files in NetCDF3 64-bit-offset format.
-    bf.save(
-        str(STAGING_DIR / "bry.nc"),
-        group=True,
-        format="NETCDF3_64BIT",
-    )
+
+# ============================================================
+# LOAD EXISTING ROMS GRID AND GENERATE FORCING
+# ============================================================
+
+if not args.convert_only:
+    print("\nLoading ROMS grid...")
+
+    grid = ROMSToolsGrid(filename=GRID_FILE)
+
+    print("Grid loaded")
+    print(grid.ds.sizes)
+
+    for old_file in STAGING_DIR.glob("bry_*.nc"):
+        old_file.unlink()
+
+    print("\nGenerating GLORYS boundary forcing...")
+
+    with dask.config.set(num_workers=32):
+
+        bf = BoundaryForcing(
+            grid=grid,
+
+            start_time=START_TIME,
+            end_time=END_TIME,
+
+            boundaries={
+                "west": True,
+                "south": True,
+                "east": True,
+                "north": True,
+            },
+
+            source={
+                "name": "GLORYS",
+                "path": glorys_files,
+            },
+
+            use_dask=True,
+            bypass_validation=False,
+            apply_2d_horizontal_fill=True,
+        )
+
+        bf.save(
+            str(STAGING_DIR / "bry.nc"),
+            group=True,
+            format="NETCDF3_64BIT_OFFSET",
+        )
 
 
 # ============================================================

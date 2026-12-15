@@ -187,7 +187,7 @@ def main() -> None:
     p.add_argument("--timeseries", type=Path, default=DEFAULT_RIVER_DIR / "usgs_east_coast_timeseries_2012.csv")
     p.add_argument("--stations", type=Path, default=DEFAULT_RIVER_DIR / "usgs_east_coast_gauges_2012.csv")
     p.add_argument("--out", type=Path, default=DEFAULT_RIVER_DIR / "river_forcing_usgs_2012.nc")
-    p.add_argument("--start", default="2012-01-01")
+    p.add_argument("--start", default="2011-09-01")
     p.add_argument("--end", default="2012-12-31")
     p.add_argument("--minimum-coverage", type=float, default=0.90)
     p.add_argument("--minimum-mean-discharge", type=float, default=1.0, help="m3/s")

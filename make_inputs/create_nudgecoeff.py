@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 GRID_FILE = (
-    "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/grid/grid.nc"
+    "/pscratch/sd/d/dylan617/mab_heat_waves/grid/parent_hgrid_2km_SRTM15_bathy_gshhg_mask_v2.nc"
 )
 
 OUTFILE = (
