@@ -1,16 +1,17 @@
 # ------------------  INPUTS TO MAIN PROGRAM  -------------------
 remora.prob_name = MAB
-remora.max_step = 1581120
-remora.start_time = 63460972800
-#remora.time_ref = "2012-01-01"
+remora.max_step = 777600
+#1581120
+remora.time_ref = 20110901.0 
+remora.start_time = 0.0
 
 # ==================================================
 # PROBLEM SIZE & GEOMETRY
 # ==================================================
-remora.prob_lo = 0.0  0.0  -6000.0
+remora.prob_lo = 0.0  0.0  -6500.0
 remora.prob_hi = 1.0  1.0      0.0
 
-remora.n_cell = 1246 800 45
+remora.n_cell = 1251 851 45
 
 # ==================================================
 # DOMAIN BOUNDARY CONDITIONS
@@ -22,15 +23,11 @@ remora.boundary_per_variable = 1
 #                         WEST              SOUTH             EAST              NORTH
 remora.bc.temp.type   =   orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg
 remora.bc.salt.type   =   orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg
-
 remora.bc.u.type      =   orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg
 remora.bc.v.type      =   orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg orlanski_rad_nudg
-
 remora.bc.ubar.type   =   flather           flather           flather           flather
 remora.bc.vbar.type   =   flather           flather           flather           flather
-
 remora.bc.zeta.type   =   chapman           chapman           chapman           chapman
-
 remora.bc.tke.type    =   outflow           outflow           outflow           outflow
 
 remora.flat_bathymetry=0
@@ -100,27 +97,36 @@ remora.tcline = 100.0
 
 # NETCDF INPUT FILES (NETCDF-3 64-BIT OFFSET)
 remora.ic_bc_type = "netcdf"
-remora.nc_init_file_0 = "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/initial_conditions/ini_20120101.nc" 
+remora.nc_init_file_0 = "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/initial_conditions/ini_20110901.nc" 
 
 remora.use_curvilinear_grid = true
-remora.nc_grid_file_0 = "/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/grid/grid_remora.nc"
+
+remora.nc_grid_file_0 = "/pscratch/sd/d/dylan617/mab_heat_waves/inputs/netcdf3/grid_remora.nc"
 remora.nc_bdry_file = \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201201.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201202.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201203.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201204.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201205.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201206.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201207.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201208.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201209.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201210.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201211.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/boundary_conditions/bry_201212.nc
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201109.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201110.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201111.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201112.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201201.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201202.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201203.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201204.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201205.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201206.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201207.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201208.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201209.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201210.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201211.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/bry/bry_201212.nc
 remora.bdy_time_varname = "bry_time"
 
 # CLIMATOLOGY NUDGING
 remora.nc_clim_his_file = \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201109.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201110.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201111.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201112.nc \
     /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201201.nc \
     /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201202.nc \
     /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology/clm_201203.nc \
@@ -147,18 +153,22 @@ remora.obcfac = 5.0
 # Forcing - interpolate from ERA5 grid to ROMS grid internally
 remora.bulk_fluxes = true
 remora.nc_frc_file = \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201201.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201202.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201203.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201204.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201205.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201206.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201207.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201208.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201209.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201210.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201211.nc \
-    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/forcing/ERA5/era5_frc_201212.nc
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201109.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201110.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201111.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201112.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201201.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201202.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201203.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201204.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201205.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201206.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201207.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201208.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201209.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201210.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201211.nc \
+    /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/ERA5/era5_frc_201212.nc \
 
 remora.wind_type = netcdf
 remora.tair_type = netcdf
@@ -172,12 +182,13 @@ remora.qair_is_percent = false
 remora.longwave_is_net = true
 
 remora.frc_regrid = auto
+remora.frc_rotate = auto
 remora.frc_lon_varname = longitude
 remora.frc_lat_varname = latitude
 
 # River forcing
 remora.do_rivers = true
-remora.nc_river_file = /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/rivers/river_2012.nc
+remora.nc_river_file = /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/river/river_forcing_usgs_2012.nc
 remora.riv_time_varname = river_time
 
 # Performance 
