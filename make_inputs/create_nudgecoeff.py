@@ -15,8 +15,8 @@ NLEVELS = 45
 
 SPONGE_WIDTH = 10
 
-TAU_MIN = 1.0       # Days, first interior grid cell
-TAU_MAX = 10.0      # Days, tenth interior grid cell
+TAU_MIN = 1.0       # Days, boundary grid cell
+TAU_MAX = 10.0      # Days, tenth grid cell inward from the boundary
 
 # ============================================================
 # Open grid
@@ -51,8 +51,8 @@ print(f"  Vertical levels: {NLEVELS}")
 # ============================================================
 
 # Exponentially increasing relaxation timescale
-# from 1 day at the first interior point
-# to 10 days at the tenth interior grid cell.
+# from 1 day at the boundary
+# to 10 days at the tenth grid cell inward from the boundary.
 
 tau = TAU_MIN * (
     TAU_MAX / TAU_MIN
@@ -89,12 +89,12 @@ def create_sponge(mask, width, coefficients):
 
         c = coefficients[d]
 
-        sponge_coeff[d + 1, :] = np.maximum(
-            sponge_coeff[d + 1, :], c
+        sponge_coeff[d, :] = np.maximum(
+            sponge_coeff[d, :], c
         )
 
-        sponge_coeff[-(d + 2), :] = np.maximum(
-            sponge_coeff[-(d + 2), :], c
+        sponge_coeff[-(d + 1), :] = np.maximum(
+            sponge_coeff[-(d + 1), :], c
         )
 
     # West and east boundaries
@@ -102,12 +102,12 @@ def create_sponge(mask, width, coefficients):
 
         c = coefficients[d]
 
-        sponge_coeff[:, d + 1] = np.maximum(
-            sponge_coeff[:, d + 1], c
+        sponge_coeff[:, d] = np.maximum(
+            sponge_coeff[:, d], c
         )
 
-        sponge_coeff[:, -(d + 2)] = np.maximum(
-            sponge_coeff[:, -(d + 2)], c
+        sponge_coeff[:, -(d + 1)] = np.maximum(
+            sponge_coeff[:, -(d + 1)], c
         )
 
     # Zero coefficients over land
@@ -230,10 +230,12 @@ Path(OUTFILE).parent.mkdir(
     exist_ok=True
 )
 
+TEMP_OUTFILE = OUTFILE + ".tmp"
 ds.to_netcdf(
-    OUTFILE,
+    TEMP_OUTFILE,
     format="NETCDF3_64BIT"
 )
+Path(TEMP_OUTFILE).replace(OUTFILE)
 
 print("\n============================================")
 print("Nudging coefficient file created")
