@@ -8,20 +8,20 @@ MAB REMORA runs.
 The MAB grid and forcing workflow is packaged under:
 
 ```text
-marine_heat_waves/make_inputs/
+make_inputs/
 ```
 
 Detailed instructions, data-download steps, compute-node setup, and command
 examples are in:
 
 ```text
-marine_heat_waves/make_inputs/README.md
+make_inputs/README.md
 ```
 
 The main launcher is:
 
 ```bash
-cd marine_heat_waves/make_inputs
+cd make_inputs
 python regenerate_mab_inputs.py --all --dry-run
 python regenerate_mab_inputs.py --all
 ```

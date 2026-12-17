@@ -204,10 +204,32 @@ python make_usgs_roms_river_forcing.py \
   --out /global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/river/river_forcing_usgs_2011_2012.nc
 ```
 
-The converter filters stations by paired flow/temperature coverage, maps gauges
-to coastal grid cells, combines gauges at the same cell, converts flow to m³/s,
-and writes observed temperature with zero salinity. Its output format is not
-explicitly set by the script.
+The converter filters ordinary USGS stations by paired flow/temperature
+coverage, maps gauges to coastal grid cells, combines gauges at the same cell,
+converts USGS flow to m³/s, and writes zero salinity. The downloader explicitly
+includes the major Chesapeake tributary gauges (Susquehanna, Potomac, James,
+Rappahannock, Patuxent, Choptank, Nanticoke, and the Pamunkey and Mattaponi
+branches of the York). The converter maps those gauges to their river mouths
+in the model grid and uses daily GLORYS near-surface temperature there. The
+Dead Run gauge is omitted because its flow is already included in the Potomac
+gauge at Little Falls. This set improves the Bay inflow representation but
+does not include all ungauged incremental runoff, so its sum is not a complete
+Chesapeake Bay inflow estimate.
+
+River transport signs are grid-relative: positive is toward increasing xi for
+u-face rivers or increasing eta for v-face rivers. The converter places each
+source on the face between a dry coastal rho cell and its adjacent wet cell,
+and signs discharge toward that wet cell. Therefore positive and negative
+values can both represent freshwater entering the ocean.
+
+The converter also reads the WSC discharge CSV by default
+(`--wsc-timeseries`) and pairs that flow with daily GLORYS near-surface
+temperature from the nearest valid water cell to the modeled St. Lawrence
+inlet. GLORYS daily files are read from `inputs/` by default (`--glorys-dir`).
+The LaSalle WSC gauge is upstream of the modeled domain, so its flow is mapped
+to the St. Lawrence inlet inside the grid. The output is written in CDF5
+(NetCDF3 64-bit data) for PnetCDF compatibility; river names and site numbers
+are stored as fixed-width character arrays.
 
 ### Canadian St. Lawrence discharge
 
@@ -220,8 +242,9 @@ python download_wsc_rivers.py --start 2011-09-01 --end 2012-12-31
 ```
 
 It writes a station-specific CSV under `inputs/river/`, with discharge in m³/s.
-This script downloads discharge only; it does not provide water temperature or
-create a REMORA river-forcing NetCDF.
+The river-forcing converter reads this CSV and uses daily GLORYS near-surface
+temperature for the St. Lawrence river temperature; the downloader itself
+still provides discharge only.
 
 ## 8. Generate nudging coefficients
 

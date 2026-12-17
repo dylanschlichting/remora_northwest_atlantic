@@ -18,6 +18,22 @@ east_coast_states = [
 # '00010' = Water temperature (degrees Celsius)
 params = ["00060", "00010"]
 
+# Downstream gauges needed to represent the major Chesapeake Bay tributaries.
+# Keep these in the downloaded catalog even if the state query or parameter
+# availability changes; the forcing builder can use GLORYS temperature when a
+# gauge only publishes discharge.
+CHESAPEAKE_SITES = [
+    "01578310",  # Susquehanna River at Conowingo
+    "01646500",  # Potomac River near Washington
+    "02037500",  # James River near Richmond
+    "01668000",  # Rappahannock River near Fredericksburg
+    "01594440",  # Patuxent River near Bowie
+    "01491000",  # Choptank River near Greensboro
+    "01487000",  # Nanticoke River near Bridgeville
+    "01673000",  # Pamunkey River near Hanover
+    "01674500",  # Mattaponi River near Beulahville
+]
+
 START_DATE = "2011-09-01"
 END_DATE = "2012-12-31"
 
@@ -42,12 +58,27 @@ for state in east_coast_states:
 
 # Combine and save the 2012 master station list
 sites_df = pd.concat(all_sites, ignore_index=True).drop_duplicates(subset=["site_no"])
+# The normal state/parameter search should find these sites. Query site metadata
+# explicitly for any that it missed so the discharge download cannot silently
+# omit a major Chesapeake tributary.
+missing_bay_sites = sorted(set(CHESAPEAKE_SITES) - set(sites_df["site_no"].astype(str)))
+if missing_bay_sites:
+    extra_sites, _ = nwis.get_info(sites=missing_bay_sites)
+    if not extra_sites.empty:
+        sites_df = pd.concat([sites_df, extra_sites], ignore_index=True)
+        sites_df = sites_df.drop_duplicates(subset=["site_no"])
+    still_missing = set(CHESAPEAKE_SITES) - set(sites_df["site_no"].astype(str))
+    if still_missing:
+        raise RuntimeError(
+            "Could not retrieve metadata for required Chesapeake gauges: "
+            + ", ".join(sorted(still_missing))
+        )
 sites_path = os.path.join(OUTPUT_DIR, "usgs_east_coast_gauges_2012.csv")
 sites_df.to_csv(sites_path, index=False)
 print(f"\nSaved {len(sites_df)} unique stations to '{sites_path}'.")
 
 # Download 2012 daily time-series data in batches of 50 stations
-site_ids = sites_df["site_no"].tolist()
+site_ids = sorted(set(sites_df["site_no"].astype(str)) | set(CHESAPEAKE_SITES))
 batch_size = 50
 all_timeseries = []
 
@@ -70,6 +101,23 @@ for i in range(0, len(site_ids), batch_size):
 # Combine all batches and save to a single CSV
 if all_timeseries:
     full_2012_df = pd.concat(all_timeseries)
+    # Query discharge independently for the principal Chesapeake tributaries.
+    # Some of these gauges have daily flow but no daily water-temperature data,
+    # and requesting both parameters together can omit their flow records.
+    bay_flow, _ = nwis.get_dv(
+        sites=CHESAPEAKE_SITES,
+        parameterCd=["00060"],
+        start=START_DATE,
+        end=END_DATE,
+    )
+    if not bay_flow.empty:
+        full_2012_df = pd.concat([full_2012_df, bay_flow])
+        full_2012_df = (
+            full_2012_df.reset_index()
+            .groupby(["site_no", "datetime"], as_index=False)
+            .mean(numeric_only=True)
+            .set_index(["site_no", "datetime"])
+        )
     ts_path = os.path.join(OUTPUT_DIR, "usgs_east_coast_timeseries_2012.csv")
     full_2012_df.to_csv(ts_path)
     print(f"\nSuccess! Saved all 2011-2012 data to '{ts_path}'.")

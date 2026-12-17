@@ -4,7 +4,13 @@ set -euo pipefail
 INI_DIR=/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/initial_conditions
 CLM_DIR=/global/cfs/cdirs/m3780/dylan617/remora_mab/inputs/climatology
 NCO_BIN=/global/u2/d/dylan617/miconda3/envs/xroms_new/bin
+YEAR=${1:-2011}
 REF_EPOCH=$(date -u -d '2000-01-01 00:00:00' +%s)
+
+if [[ ! "$YEAR" =~ ^[0-9]{4}$ ]]; then
+  echo "Usage: $0 [four-digit-year]" >&2
+  exit 1
+fi
 
 mkdir -p "$CLM_DIR"
 
@@ -13,8 +19,12 @@ for tool in ncrcat ncks ncap2 ncatted; do
 done
 
 shopt -s nullglob
-ini_files=("$INI_DIR"/ini_2012[01][0-9]01.nc)
+ini_files=("$INI_DIR"/ini_"$YEAR"[01][0-9]01.nc)
 echo "Found ${#ini_files[@]} initial-condition files"
+if (( ${#ini_files[@]} == 0 )); then
+  echo "No initial-condition files found for $YEAR in $INI_DIR" >&2
+  exit 1
+fi
 
 for ini_path in "${ini_files[@]}"; do
   stem=$(basename "$ini_path" .nc)
@@ -32,7 +42,11 @@ for ini_path in "${ini_files[@]}"; do
   start_date=$(printf '%04d-%02d-01' "$year" "$((10#$month))")
   end_date=$(printf '%04d-%02d-01' "$next_year" "$((10#$next_month))")
   next_ini="$INI_DIR/ini_${next_year}${next_month}01.nc"
-  [[ -f "$next_ini" ]] && end_ini="$next_ini" || end_ini="$ini_path"
+  [[ -f "$next_ini" ]] || {
+    echo "Missing endpoint initial condition: $next_ini" >&2
+    exit 1
+  }
+  end_ini="$next_ini"
 
   clm_path="$CLM_DIR/clm_${year}${month}.nc"
   tmp_start="$CLM_DIR/.clm_${year}${month}.start.nco_tmp.nc"
